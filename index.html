@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Face Recognition System</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            text-align: center;
+            background: #f2f2f2;
+        }
+
+        .container {
+            background: white;
+            width: 80%;
+            margin: 30px auto;
+            padding: 20px;
+            border-radius: 15px;
+        }
+
+        input {
+            margin: 8px;
+            padding: 8px;
+        }
+
+        button {
+            padding: 10px 20px;
+            margin: 10px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            background: #2563eb;
+            color: white;
+        }
+
+        video {
+            width: 400px;
+            max-width: 100%;
+            border-radius: 10px;
+        }
+
+        #result {
+            font-size: 22px;
+            color: green;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Face Recognition System</h1>
+
+    <h2>Register 3 Photos</h2>
+
+    <form action="/register" method="POST"
+          enctype="multipart/form-data">
+
+        <p>Person 1</p>
+        <input type="text" name="name1" placeholder="Enter Name" required>
+        <input type="file" name="photo1" accept="image/*" required>
+
+        <p>Person 2</p>
+        <input type="text" name="name2" placeholder="Enter Name" required>
+        <input type="file" name="photo2" accept="image/*" required>
+
+        <p>Person 3</p>
+        <input type="text" name="name3" placeholder="Enter Name" required>
+        <input type="file" name="photo3" accept="image/*" required>
+
+        <br>
+        <button type="submit">Upload Photos</button>
+
+    </form>
+
+    <hr>
+
+    <h2>Camera</h2>
+
+    <video id="video" autoplay playsinline></video>
+
+    <br>
+
+    <button onclick="startCamera()">Camera ON</button>
+
+    <button onclick="stopCamera()">Camera OFF</button>
+
+    <button onclick="capturePhoto()">Capture Photo</button>
+
+    <canvas id="canvas" style="display:none;"></canvas>
+
+    <h2>Recognition Result</h2>
+
+    <p id="result">Waiting...</p>
+
+</div>
+
+<script>
+
+let stream = null;
+
+async function startCamera() {
+
+    try {
+        stream = await navigator.mediaDevices.getUserMedia({
+            video: true
+        });
+
+        document.getElementById("video").srcObject = stream;
+
+    } catch (error) {
+        alert("Camera access failed!");
+    }
+}
+
+
+function stopCamera() {
+
+    if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+        stream = null;
+    }
+
+    document.getElementById("video").srcObject = null;
+}
+
+
+async function capturePhoto() {
+
+    if (!stream) {
+        alert("First turn ON the camera!");
+        return;
+    }
+
+    let video = document.getElementById("video");
+    let canvas = document.getElementById("canvas");
+
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+
+    let context = canvas.getContext("2d");
+
+    context.drawImage(video, 0, 0);
+
+    canvas.toBlob(async function(blob) {
+
+        let formData = new FormData();
+
+        formData.append("photo", blob, "capture.jpg");
+
+        document.getElementById("result").innerText =
+            "Recognizing...";
+
+        try {
+
+            let response = await fetch("/recognize", {
+                method: "POST",
+                body: formData
+            });
+
+            let data = await response.json();
+
+            document.getElementById("result").innerText =
+                "Person Name: " + data.name;
+
+        } catch (error) {
+
+            document.getElementById("result").innerText =
+                "Recognition failed!";
+
+        }
+
+    }, "image/jpeg");
+
+}
+
+</script>
+
+</body>
+</html>
